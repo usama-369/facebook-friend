@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sign Up & Sign In</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 400px;
+    margin: 80px auto;
+    padding: 20px;
+    background: #f5f6f7;
+  }
+  h2 {
+    text-align: center;
+  }
+  input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    font-size: 16px;
+  }
+  button {
+    width: 100%;
+    padding: 12px;
+    background-color: #1877f2;
+    border: none;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 10px;
+    border-radius: 5px;
+  }
+  button:hover {
+    background-color: #145dbf;
+  }
+  .divider {
+    text-align: center;
+    margin: 15px 0;
+    color: #888;
+  }
+  .error {
+    color: red;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<h2>Facebook Mini Clone</h2>
+
+<!-- Sign Up -->
+<div>
+  <h3>Sign Up</h3>
+  <input type="text" id="signupName" placeholder="Enter your name" />
+  <input type="email" id="signupEmail" placeholder="Enter your email" />
+  <button onclick="signup()">Sign Up</button>
+  <div id="signupError" class="error"></div>
+</div>
+
+<div class="divider">OR</div>
+
+<!-- Sign In -->
+<div>
+  <h3>Sign In</h3>
+  <input type="email" id="signinEmail" placeholder="Enter your email" />
+  <button onclick="signin()">Sign In</button>
+  <div id="signinError" class="error"></div>
+</div>
+
+<script>
+function getUsers() {
+  return JSON.parse(localStorage.getItem('users') || '[]');
+}
+
+function saveUsers(users) {
+  localStorage.setItem('users', JSON.stringify(users));
+}
+
+function signup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+  const errorEl = document.getElementById('signupError');
+  errorEl.textContent = '';
+
+  if (!name || !email) {
+    errorEl.textContent = 'Please fill in both name and email.';
+    return;
+  }
+
+  const users = getUsers();
+
+  // Check if email already exists
+  if (users.find(u => u.email === email)) {
+    errorEl.textContent = 'Email already registered! Please sign in.';
+    return;
+  }
+
+  // Create new user object
+  const newUser = {
+    id: Date.now(),
+    name,
+    email,
+    friends: []
+  };
+
+  users.push(newUser);
+  saveUsers(users);
+
+  alert('Sign Up successful! Please Sign In now.');
+
+  // Clear inputs
+  document.getElementById('signupName').value = '';
+  document.getElementById('signupEmail').value = '';
+}
+
+function signin() {
+  const email = document.getElementById('signinEmail').value.trim().toLowerCase();
+  const errorEl = document.getElementById('signinError');
+  errorEl.textContent = '';
+
+  if (!email) {
+    errorEl.textContent = 'Please enter your email.';
+    return;
+  }
+
+  const users = getUsers();
+
+  const user = users.find(u => u.email === email);
+
+  if (!user) {
+    errorEl.textContent = 'No account found with this email. Please sign up first.';
+    return;
+  }
+
+  // Save current user in localStorage to simulate logged in user
+  localStorage.setItem('currentUser', JSON.stringify(user));
+
+  alert('Sign In successful! Redirecting to home page...');
+  
+  // Redirect to home page (create this page later)
+  window.location.href = 'home.html';
+}
+</script>
+
+</body>
+</html>

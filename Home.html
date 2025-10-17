@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Facebook Mini - Home</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    background: #f0f2f5;
+    display: flex;
+    justify-content: center;
+  }
+  .container {
+    display: flex;
+    width: 900px;
+    gap: 20px;
+  }
+  .left-panel, .center-panel, .right-panel {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    box-shadow: 0 0 5px #ccc;
+  }
+  .left-panel {
+    flex: 1;
+    min-width: 180px;
+  }
+  .center-panel {
+    flex: 2;
+  }
+  .right-panel {
+    flex: 1;
+    min-width: 220px;
+  }
+  h4 {
+    margin-top: 0;
+  }
+  .nav a {
+    display: block;
+    margin-bottom: 8px;
+    color: #1877f2;
+    text-decoration: none;
+    font-weight: bold;
+  }
+  .nav a:hover {
+    text-decoration: underline;
+  }
+  button {
+    margin-left: 5px;
+    padding: 4px 8px;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 4px;
+    border: none;
+  }
+  .btn-confirm {
+    background-color: #1877f2;
+    color: white;
+  }
+  .btn-delete, .btn-cancel {
+    background-color: #ccc;
+  }
+  .btn-delete:hover, .btn-cancel:hover {
+    background-color: #aaa;
+  }
+  .post-input {
+    width: 100%;
+    height: 60px;
+    padding: 10px;
+    resize: none;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    color: #999;
+  }
+  .post-button {
+    margin-top: 5px;
+    width: 100%;
+    background-color: #1877f2;
+    color: white;
+    font-weight: bold;
+    border: none;
+    padding: 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .post-button:disabled {
+    background-color: #a0c1f7;
+    cursor: not-allowed;
+  }
+  .friend-item, .request-item {
+    margin-bottom: 8px;
+  }
+  .small-text {
+    font-size: 12px;
+    color: #888;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Left Panel -->
+  <div class="left-panel">
+    <h3 id="userName">User Name</h3>
+    <div id="userGender">Male</div>
+    <div id="friendsCount">0 Friends</div>
+
+    <div class="nav">
+      <a href="#">🏠 Home</a>
+      <a href="#">👥 Friends</a>
+      <a href="#">👤 Profile</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </div>
+
+  <!-- Center Panel -->
+  <div class="center-panel">
+    <textarea class="post-input" placeholder="What's on your mind? (Posts are disabled in this demo)" disabled></textarea>
+    <button class="post-button" disabled>Post</button>
+
+    <div style="margin-top: 20px;">
+      <h4>Welcome to your Feed!</h4>
+      <div class="small-text">Admin - 1hr ago</div>
+      <p>This section is where you would see posts from your friends. The posting feature is inactive for this simple demo, but you can interact with the <strong>People You May Know</strong> section to manage friends!</p>
+    </div>
+
+    <div style="margin-top: 20px;">
+      <h4>The Power of Frontend</h4>
+      <div class="small-text">Dev Team - 3hr ago</div>
+      <p>It's amazing what you can do with just HTML, CSS, and vanilla JavaScript. We use LocalStorage to handle user accounts and friend relationships!</p>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="right-panel">
+    <h4>Your Friends (<span id="yourFriendsCount">0</span>)</h4>
+    <div id="friendsList">
+      <small>No friends yet. Add some people!</small>
+    </div>
+
+    <h4>Friend Requests</h4>
+    <div id="friendRequestsList">
+      <small>No pending friend requests</small>
+    </div>
+
+    <h4>People You May Know</h4>
+    <div id="peopleYouMayKnowList">
+      <small>No suggestions</small>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Get current user from localStorage
+  let currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+  if (!currentUser) {
+    alert('No user logged in! Redirecting to sign in...');
+    window.location.href = 'index.html';
+  }
+
+  // We'll store users here from localStorage
+  let users = JSON.parse(localStorage.getItem('users') || '[]');
+
+  // Update user info on left panel
+  document.getElementById('userName').textContent = currentUser.name;
+  // Assuming male/female is not stored - show Male for now
+  document.getElementById('userGender').textContent = 'Male';
+
+  // Initialize friend-related arrays if not present
+  currentUser.friends = currentUser.friends || [];
+  currentUser.friendRequests = currentUser.friendRequests || [];
+  currentUser.sentRequests = currentUser.sentRequests || [];
+
+  // Save updated currentUser back to localStorage
+  localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+  // Helper: get user by ID
+  function getUserById(id) {
+    return users.find(u => u.id === id);
+  }
+
+  // Update Friends count & list
+  function updateFriends() {
+    const friendsCountEl = document.getElementById('friendsCount');
+    const yourFriendsCountEl = document.getElementById('yourFriendsCount');
+    const friendsListEl = document.getElementById('friendsList');
+
+    if (currentUser.friends.length === 0) {
+      friendsListEl.innerHTML = '<small>No friends yet. Add some people!</small>';
+    } else {
+      friendsListEl.innerHTML = '';
+      currentUser.friends.forEach(friendId => {
+        let friend = getUserById(friendId);
+        if (friend) {
+          const div = document.createElement('div');
+          div.classList.add('friend-item');
+          div.textContent = friend.name;
+          friendsListEl.appendChild(div);
+        }
+      });
+    }
+    friendsCountEl.textContent = currentUser.friends.length + (currentUser.friends.length === 1 ? ' Friend' : ' Friends');
+    yourFriendsCountEl.textContent = currentUser.friends.length;
+  }
+
+  // Update Friend Requests list
+  function updateFriendRequests() {
+    const friendRequestsListEl = document.getElementById('friendRequestsList');
+
+    if (currentUser.friendRequests.length === 0) {
+      friendRequestsListEl.innerHTML = '<small>No pending friend requests</small>';
+      return;
+    }
+
+    friendRequestsListEl.innerHTML = '';
+
+    currentUser.friendRequests.forEach(requesterId => {
+      let requester = getUserById(requesterId);
+      if (requester) {
+        const div = document.createElement('div');
+        div.classList.add('request-item');
+        div.innerHTML = `
+          ${requester.name}
+          <button class="btn-confirm" onclick="confirmRequest(${requester.id})">Confirm</button>
+          <button class="btn-delete" onclick="deleteRequest(${requester.id})">Delete</button>
+        `;
+        friendRequestsListEl.appendChild(div);
+      }
+    });
+  }
+
+  // Update People You May Know list (with Add Friend or Cancel Request buttons)
+  function updatePeopleYouMayKnow() {
+    const peopleYouMayKnowListEl = document.getElementById('peopleYouMayKnowList');
+
+    // Filter users who are not current user and not friends
+    const suggestions = users.filter(u =>
+      u.id !== currentUser.id &&
+      !currentUser.friends.includes(u.id)
+    );
+
+    if (suggestions.length === 0) {
+      peopleYouMayKnowListEl.innerHTML = '<small>No suggestions</small>';
+      return;
+    }
+
+    peopleYouMayKnowListEl.innerHTML = '';
+
+    suggestions.forEach(suggestion => {
+      const div = document.createElement('div');
+      div.classList.add('request-item');
+
+      if (currentUser.sentRequests && currentUser.sentRequests.includes(suggestion.id)) {
+        // Show Cancel Request button if request sent
+        div.innerHTML = `
+          ${suggestion.name}
+          <button class="btn-cancel" onclick="cancelSentRequest(${suggestion.id})">Cancel Request</button>
+        `;
+      } else {
+        // Show Add Friend button if no request sent
+        div.innerHTML = `
+          ${suggestion.name}
+          <button class="btn-cancel" onclick="sendFriendRequest(${suggestion.id})">Add Friend</button>
+        `;
+      }
+
+      peopleYouMayKnowListEl.appendChild(div);
+    });
+  }
+
+  // Confirm friend request
+  function confirmRequest(requesterId) {
+    if (!currentUser.friends.includes(requesterId)) {
+      currentUser.friends.push(requesterId);
+    }
+
+    currentUser.friendRequests = currentUser.friendRequests.filter(id => id !== requesterId);
+
+    // Update requester's friends list
+    let requester = getUserById(requesterId);
+    if (requester) {
+      requester.friends = requester.friends || [];
+      if (!requester.friends.includes(currentUser.id)) {
+        requester.friends.push(currentUser.id);
+      }
+
+      requester.sentRequests = requester.sentRequests || [];
+      requester.sentRequests = requester.sentRequests.filter(id => id !== currentUser.id);
+
+      users = users.map(u => u.id === requester.id ? requester : u);
+      localStorage.setItem('users', JSON.stringify(users));
+    }
+
+    saveCurrentUserAndRefresh();
+  }
+
+  // Delete friend request
+  function deleteRequest(requesterId) {
+    currentUser.friendRequests = currentUser.friendRequests.filter(id => id !== requesterId);
+
+    let requester = getUserById(requesterId);
+    if (requester) {
+      requester.sentRequests = requester.sentRequests || [];
+      requester.sentRequests = requester.sentRequests.filter(id => id !== currentUser.id);
+      users = users.map(u => u.id === requester.id ? requester : u);
+      localStorage.setItem('users', JSON.stringify(users));
+    }
+
+    saveCurrentUserAndRefresh();
+  }
+
+  // Send friend request (from People You May Know)
+  function sendFriendRequest(suggestedUserId) {
+    currentUser.sentRequests = currentUser.sentRequests || [];
+    if (!currentUser.sentRequests.includes(suggestedUserId)) {
+      currentUser.sentRequests.push(suggestedUserId);
+    }
+
+    let suggestedUser = getUserById(suggestedUserId);
+    if (suggestedUser) {
+      suggestedUser.friendRequests = suggestedUser.friendRequests || [];
+      if (!suggestedUser.friendRequests.includes(currentUser.id)) {
+        suggestedUser.friendRequests.push(currentUser.id);
+      }
+
+      users = users.map(u => u.id === suggestedUser.id ? suggestedUser : u);
+      localStorage.setItem('users', JSON.stringify(users));
+    }
+
+    saveCurrentUserAndRefresh();
+  }
+
+  // Cancel a sent friend request
+  function cancelSentRequest(suggestedUserId) {
+    currentUser.sentRequests = currentUser.sentRequests || [];
+    currentUser.sentRequests = currentUser.sentRequests.filter(id => id !== suggestedUserId);
+
+    let suggestedUser = getUserById(suggestedUserId);
+    if (suggestedUser) {
+      suggestedUser.friendRequests = suggestedUser.friendRequests || [];
+      suggestedUser.friendRequests = suggestedUser.friendRequests.filter(id => id !== currentUser.id);
+
+      users = users.map(u => u.id === suggestedUser.id ? suggestedUser : u);
+      localStorage.setItem('users', JSON.stringify(users));
+    }
+
+    saveCurrentUserAndRefresh();
+  }
+
+  // Save currentUser to localStorage and update UI
+  function saveCurrentUserAndRefresh() {
+    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    updateFriends();
+    updateFriendRequests();
+    updatePeopleYouMayKnow();
+  }
+
+  // Logout function
+  function logout() {
+    localStorage.removeItem('currentUser');
+    window.location.href = 'index.html';
+  }
+
+  // Initial load
+  updateFriends();
+  updateFriendRequests();
+  updatePeopleYouMayKnow();
+
+</script>
+
+</body>
+</html>
